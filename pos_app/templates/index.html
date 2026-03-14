@@ -1,0 +1,24 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="hero">
+    <div class="floating-container">
+        <!-- Floating Food Items -->
+        <span class="food-item" style="top: 10%; left: 10%; animation-delay: 0s;">🍔</span>
+        <span class="food-item" style="top: 20%; right: 15%; animation-delay: 1s;">🍕</span>
+        <span class="food-item" style="top: 60%; left: 15%; animation-delay: 2s;">🥗</span>
+        <span class="food-item" style="top: 70%; right: 20%; animation-delay: 3s;">🥦</span>
+        <span class="food-item" style="top: 15%; left: 50%; animation-delay: 1.5s;">🥕</span>
+        <span class="food-item" style="top: 80%; left: 40%; animation-delay: 2.5s;">🌽</span>
+        <span class="food-item" style="top: 40%; right: 5%; animation-delay: 0.5s;">🥐</span>
+        <span class="food-item" style="top: 50%; left: 5%; animation-delay: 3.5s;">🍩</span>
+    </div>
+
+    <h1 style="position: relative; z-index: 2;">Welcome to WangsakumPOS</h1>
+    <p style="position: relative; z-index: 2;">Modern Point of Sale System</p>
+    <div class="actions" style="position: relative; z-index: 2;">
+        <a href="/tables" class="btn btn-primary">Manage Tables</a>
+        <a href="/kitchen" class="btn btn-secondary">Kitchen View</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="header">
+    <h2>Menu Management</h2>
+    <a href="/" class="btn btn-sm btn-outline">Back to Home</a>
+</div>
+
+<div class="menu-layout">
+    <div style="grid-column: span 2;">
+
+        <!-- Add Menu Form -->
+        <div class="card" style="background: white; padding: 1.5rem; border-radius: 0.5rem; margin-bottom: 2rem;">
+            <h3>Add New Menu Item</h3>
+            <form method="POST" enctype="multipart/form-data" style="display: flex; gap: 1rem; align-items: flex-end;">
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem;">Name</label>
+                    <input type="text" name="name" required
+                        style="padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;">
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem;">Price (Rp)</label>
+                    <input type="number" name="price" required
+                        style="padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;">
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem;">Category</label>
+                    <select name="category"
+                        style="padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; min-width: 150px;">
+                        <option value="Food">Food</option>
+                        <option value="Drink">Drink</option>
+                        <option value="Dessert">Dessert</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem;">Image</label>
+                    <input type="file" name="image" accept="image/*"
+                        style="padding: 0.2rem; border: 1px solid #ccc; border-radius: 4px; max-width: 200px;">
+                </div>
+                <button type="submit" class="btn btn-primary">Add Item</button>
+            </form>
+        </div>
+
+        <!-- Menu List -->
+        <div class="card" style="background: white; padding: 1.5rem; border-radius: 0.5rem;">
+            <h3>All Menu Items</h3>
+            <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+                <thead>
+                    <tr style="text-align: left; border-bottom: 1px solid #eee;">
+                        <th style="padding: 0.5rem;">Name</th>
+                        <th style="padding: 0.5rem;">Price</th>
+                        <th style="padding: 0.5rem;">Category</th>
+                        <th style="padding: 0.5rem;">Status</th>
+                        <th style="padding: 0.5rem;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in menu %}
+                    <tr
+                        style="border-bottom: 1px solid #eee; {% if not item.is_active %}background-color: #f9f9f9; color: #999;{% endif %}">
+                        <td style="padding: 0.5rem;">
+                            {% if item.image %}
+                            <img src="{{ url_for('static', filename='img/menu/' + item.image) }}" alt="img"
+                                style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;">
+                            {% else %}
+                            <span style="color: #ccc;">No Img</span>
+                            {% endif %}
+                        </td>
+                        <td style="padding: 0.5rem;">{{ item.name }}</td>
+                        <td style="padding: 0.5rem;">Rp {{ item.price | format_price }}</td>
+                        <td style="padding: 0.5rem;">{{ item.category }}</td>
+                        <td style="padding: 0.5rem;">
+                            {% if item.is_active %}
+                            <span class="badge" style="background: #D1FAE5; color: #065F46;">Active</span>
+                            {% else %}
+                            <span class="badge" style="background: #E5E7EB; color: #374151;">Archived</span>
+                            {% endif %}
+                        </td>
+                        <td style="padding: 0.5rem;">
+                            {% if item.is_active %}
+                            <form method="POST" action="/admin/menu/archive/{{ item._id }}"
+                                onsubmit="return confirm('Archive {{ item.name }}?');" style="display: inline;">
+                                <button type="submit" class="btn btn-sm"
+                                    style="background: #F59E0B; color: white; border: none; cursor: pointer;">Archive</button>
+                            </form>
+                            {% else %}
+                            <form method="POST" action="/admin/menu/restore/{{ item._id }}" style="display: inline;">
+                                <button type="submit" class="btn btn-sm"
+                                    style="background: #10B981; color: white; border: none; cursor: pointer;">Restore</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

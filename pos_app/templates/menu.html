@@ -1,0 +1,159 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="header">
+    <h2>Pesanan untuk {{ table.label }} {% if order %}({{ order.order_type }}){% endif %}</h2>
+    <a href="/tables" class="btn btn-sm btn-outline">Kembali ke Meja</a>
+</div>
+
+<div class="menu-layout">
+    <!-- Menu Grid -->
+    <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3>Menu</h3>
+            <button onclick="openNasiBoxModal()" class="btn btn-sm btn-primary">+ Pesan Nasi Box</button>
+        </div>
+        <div class="menu-grid">
+            {% for item in menu %}
+            <div class="menu-item" onclick="addToOrder('{{ item.name }}', {{ item.price }})">
+                {% if item.image %}
+                <img src="{{ url_for('static', filename='img/menu/' + item.image) }}" alt="{{ item.name }}"
+                    style="width: 100%; height: 150px; object-fit: cover; border-radius: 8px 8px 0 0; margin-bottom: 0.5rem;">
+                {% else %}
+                <div
+                    style="width: 100%; height: 150px; background: #eee; border-radius: 8px 8px 0 0; margin-bottom: 0.5rem; display: flex; align-items: center; justify-content: center; color: #aaa;">
+                    <span>Tanpa Gambar</span>
+                </div>
+                {% endif %}
+                <h4>{{ item.name }}</h4>
+                <p>Rp {{ item.price | format_price }}</p>
+                <div style="font-size: 0.8rem; color: gray;">{{ item.category }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Order Summary -->
+    <div class="order-summary">
+        <h3>Pesanan Saat Ini</h3>
+        {% if order %}
+        <ul id="order-list">
+            {% for item in order['items'] %}
+            <li>
+                {{ item.name }}
+                {% if item.status == 'served' %}
+                <span title="Disajikan" style="color: green;">✅</span>
+                {% else %}
+                <span title="Dimasak" style="color: orange;">⏳</span>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        <p><strong>Total: Rp {{ order.total | format_price }}</strong></p>
+        {% else %}
+        <p>Belum ada pesanan aktif.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Nasi Box Modal -->
+<div id="nasiBoxModal" class="modal"
+    style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5);">
+    <div class="modal-content"
+        style="background-color: #fefefe; margin: 15% auto; padding: 20px; border: 1px solid #888; width: 80%; max-width: 500px; border-radius: 8px;">
+        <span onclick="closeNasiBoxModal()"
+            style="color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer;">&times;</span>
+        <h3>Pesan Nasi Box Kustom</h3>
+        <form id="nasiBoxForm" onsubmit="submitNasiBox(event)">
+            <input type="hidden" name="table_id" value="{{ table._id }}">
+
+            <div class="form-group">
+                <label>Nama Pesanan (opsional)</label>
+                <input type="text" name="name" class="form-control" placeholder="Contoh: Nasi Box Ultah Budi">
+            </div>
+
+            <div class="form-group">
+                <label>Isi / Deskripsi Lauk</label>
+                <textarea name="description" class="form-control" rows="3" required
+                    placeholder="Contoh: Nasi, Ayam Bakar, Lalapan, Sambal"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Harga per Box (Rp)</label>
+                <input type="number" name="price" class="form-control" required min="1">
+            </div>
+
+            <div class="form-group">
+                <label>Jumlah Pesanan (Qty)</label>
+                <input type="number" name="qty" class="form-control" required min="1" value="1">
+            </div>
+
+            <div class="form-group">
+                <label>Upload Foto Referensi (Opsional)</label>
+                <input type="file" name="image" class="form-control" accept="image/*">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Tambah ke
+                Pesanan</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function addToOrder(name, price) {
+        const res = await postData('/api/order', {
+            table_id: {{ table._id }},
+    name: name,
+        price: price
+        });
+
+    if (res.success) {
+        window.location.reload();
+    } else {
+        alert('Error adding item');
+    }
+    }
+
+    // Modal Functions
+    const modal = document.getElementById("nasiBoxModal");
+
+    function openNasiBoxModal() {
+        modal.style.display = "block";
+    }
+
+    function closeNasiBoxModal() {
+        modal.style.display = "none";
+    }
+
+    window.onclick = function (event) {
+        if (event.target == modal) {
+            modal.style.display = "none";
+        }
+    }
+
+    async function submitNasiBox(e) {
+        e.preventDefault();
+        const form = document.getElementById('nasiBoxForm');
+        const formData = new FormData(form);
+
+        try {
+            const response = await fetch('/api/order_custom', {
+                method: 'POST',
+                body: formData
+            });
+
+            const res = await response.json();
+            if (res.success) {
+                window.location.reload();
+            } else {
+                alert('Gagal menambahkan Nasi Box: ' + (res.error || 'Unknown error'));
+            }
+        } catch (error) {
+            alert('Terjadi kesalahan sistem.');
+            console.error(error);
+        }
+    }
+</script>
+{% endblock %}

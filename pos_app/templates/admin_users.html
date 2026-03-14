@@ -1,0 +1,65 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="header">
+    <h2>User Management</h2>
+    <a href="/" class="btn btn-sm btn-outline">Back to Home</a>
+</div>
+
+<div class="menu-layout">
+    <div style="grid-column: span 2;">
+
+        <!-- Add User Form -->
+        <div class="card" style="background: white; padding: 1.5rem; border-radius: 0.5rem; margin-bottom: 2rem;">
+            <h3>Add New User</h3>
+            {% if error %}
+            <p style="color: red;">{{ error }}</p>
+            {% endif %}
+            <form method="POST" style="display: flex; gap: 1rem; align-items: flex-end;">
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem;">Username</label>
+                    <input type="text" name="username" required
+                        style="padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;">
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 0.5rem;">Password</label>
+                    <input type="password" name="password" required
+                        style="padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px;">
+                </div>
+                <button type="submit" class="btn btn-primary">Create User</button>
+            </form>
+        </div>
+
+        <!-- User List -->
+        <div class="card" style="background: white; padding: 1.5rem; border-radius: 0.5rem;">
+            <h3>Existing Users</h3>
+            <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+                <thead>
+                    <tr style="text-align: left; border-bottom: 1px solid #eee;">
+                        <th style="padding: 0.5rem;">Username</th>
+                        <th style="padding: 0.5rem;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr style="border-bottom: 1px solid #eee;">
+                        <td style="padding: 0.5rem;">{{ user.username }}</td>
+                        <td style="padding: 0.5rem;">
+                            {% if user.username != session['user'] %}
+                            <form method="POST" action="/admin/users/delete/{{ user.username }}"
+                                onsubmit="return confirm('Delete user {{ user.username }}?');" style="display: inline;">
+                                <button type="submit" class="btn btn-sm"
+                                    style="background: #EF4444; color: white; border: none; cursor: pointer;">Delete</button>
+                            </form>
+                            {% else %}
+                            <span style="color: gray; font-size: 0.9rem;">(Current User)</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

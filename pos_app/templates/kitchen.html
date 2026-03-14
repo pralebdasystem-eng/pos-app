@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="header">
+    <h2>Dapur</h2>
+</div>
+
+<div class="kitchen-grid">
+    {% for order in orders %}
+    <div class="order-card">
+        <h3>Pesanan Meja {{ order.table_id }} {% if order.order_type %}({{ order.order_type }}){% endif %}</h3>
+        <p><strong>{{ order.customer_name }}</strong></p>
+        <p><small>ID Pesanan: {{ order._id }}</small></p>
+        <ul class="order-items">
+            {% for group in order.grouped_items %}
+            <li class="{{ group.status }}"
+                style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding: 0.5rem 0;">
+                <span style="font-weight: 500;">
+                    {{ group.name }} <span style="font-weight: bold; color: #4F46E5;">x{{ group.count }}</span>
+                </span>
+
+                {% if group.status == 'ordered' %}
+                <div style="display: flex; gap: 0.5rem;">
+                    <!-- Serve One -->
+                    <button onclick="serveItem('{{ order._id }}', {{ group.indices[0] }})"
+                        class="btn btn-sm btn-secondary">Sajikan 1</button>
+                    <!-- Serve All (Optional, would need new API or loop) - For now just Serve 1 is safe -->
+                </div>
+                {% else %}
+                <span class="badge" style="background: #D1FAE5; color: #065F46;">Disajikan</span>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% else %}
+    <p>Tidak ada pesanan aktif.</p>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function serveItem(orderId, index) {
+        const res = await postData(`/api/serve/${orderId}/${index}`);
+        if (res.success) {
+            window.location.reload();
+        }
+    }
+</script>
+{% endblock %}

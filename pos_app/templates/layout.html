@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WangsakumPOS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#3b82f6">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
+    <!-- Google Fonts for premium look -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="logo">WangsakumPOS</div>
+        <ul class="nav-links">
+            <li><a href="/">Beranda</a></li>
+            {% if session.role in ['admin', 'waiter', 'cashier'] %}
+            <li><a href="/tables">Meja</a></li>
+            {% endif %}
+
+            {% if session.role in ['admin', 'kitchen'] %}
+            <li><a href="/kitchen">Dapur</a></li>
+            {% endif %}
+
+            {% if session.role == 'admin' %}
+            <li><a href="/admin/menu">Menu</a></li>
+            <li><a href="/admin/users">Pengguna</a></li>
+            <li><a href="/admin/reports">Laporan</a></li>
+            {% endif %}
+            <li><a href="/logout" style="color: #EF4444;">Keluar</a></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        // Simple helper for fetch requests
+        async function postData(url, data = {}) {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            return response.json();
+        }
+
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => {
+                        console.log('SW registered: ', registration);
+                    })
+                    .catch(registrationError => {
+                        console.log('SW registration failed: ', registrationError);
+                    });
+            });
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

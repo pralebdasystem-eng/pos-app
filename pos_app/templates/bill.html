@@ -1,0 +1,249 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap');
+
+    .receipt-container {
+        font-family: 'Courier Prime', 'Courier New', monospace;
+        background: #fff;
+        width: 100%;
+        max-width: 320px;
+        /* Standard 80mm thermal paper width */
+        margin: 2rem auto;
+        padding: 1rem;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        color: #000;
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    .dashed-line {
+        border-bottom: 2px dashed #000;
+        margin: 10px 0;
+    }
+
+    .receipt-header {
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+
+    .receipt-logo {
+        width: 80px;
+        margin-bottom: 5px;
+        filter: grayscale(100%) contrast(150%);
+    }
+
+    .store-name {
+        font-weight: bold;
+        font-size: 18px;
+        text-transform: uppercase;
+        margin: 5px 0;
+    }
+
+    .bill-meta {
+        font-size: 12px;
+        margin-bottom: 10px;
+    }
+
+    .meta-row {
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .item-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4px;
+        align-items: flex-start;
+    }
+
+    .item-name {
+        flex: 1;
+        padding-right: 10px;
+    }
+
+    .item-price {
+        white-space: nowrap;
+    }
+
+    .total-section {
+        margin-top: 10px;
+    }
+
+    .total-row {
+        display: flex;
+        justify-content: space-between;
+        font-weight: bold;
+        font-size: 16px;
+        margin-top: 5px;
+    }
+
+    .footer {
+        text-align: center;
+        margin-top: 20px;
+        font-size: 12px;
+    }
+
+    .action-buttons {
+        margin-top: 2rem;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: 320px;
+        margin: 20px auto;
+    }
+
+    @media print {
+        body {
+            background: #fff;
+        }
+
+        nav,
+        .no-print,
+        .action-buttons {
+            display: none !important;
+        }
+
+        .receipt-container {
+            box-shadow: none;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            max-width: 100%;
+        }
+    }
+</style>
+
+<div class="receipt-container">
+    <div class="receipt-header">
+
+        <div class="store-name">SAUNG SIMBAH</div>
+        <div>Petanahan</div>
+        <div>0812-3456-7890</div>
+    </div>
+
+    <div class="dashed-line"></div>
+
+    <div class="bill-meta">
+        <div class="meta-row">
+            <span>Tanggal:</span>
+            <span>{{ now.strftime('%d/%m/%y %H:%M') }}</span>
+        </div>
+        <div class="meta-row">
+            <span>Meja:</span>
+            <span>{{ table.label }}</span>
+        </div>
+        {% if order.order_type %}
+        <div class="meta-row">
+            <span>Tipe:</span>
+            <span>{{ order.order_type }}</span>
+        </div>
+        {% endif %}
+        <div class="meta-row">
+            <span>Kasir:</span>
+            <span>{{ cashier_name }}</span>
+        </div>
+        <div class="meta-row">
+            <span>No Tagihan:</span>
+            <span>#{{ order._id | string | truncate(6, True, '') }}</span>
+        </div>
+    </div>
+
+    <div class="dashed-line"></div>
+
+    <div class="items-list">
+        {% for item in receipt_items %}
+        <div class="item-row">
+            <div class="item-name">
+                {{ item.qty }}x {{ item.name }}
+            </div>
+            <div class="item-price">
+                {{ item.total | format_price }}
+            </div>
+        </div>
+        <div style="font-size: 11px; color: #555; margin-bottom: 5px; margin-left: 20px;">
+            @ {{ item.price | format_price }}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Get order items directly for images -->
+    {% set ns = namespace(images=[]) %}
+    {% for item in order.get('items', []) %}
+    {% if item.get('is_custom') and item.get('image') and item.image not in ns.images %}
+    {% set _ = ns.images.append(item.image) %}
+    {% endif %}
+    {% endfor %}
+
+    {% if ns.images %}
+    <div class="dashed-line"></div>
+    <div style="text-align: center; margin: 10px 0;">
+        <strong>Referensi Foto:</strong><br>
+        {% for img in ns.images %}
+        <img src="{{ url_for('static', filename='img/custom_orders/' + img) }}"
+            style="max-width: 100%; border-radius: 4px; margin-top: 5px; border: 1px solid #ddd;">
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="dashed-line"></div>
+
+    <div class="total-section">
+        <div class="total-row">
+            <span>TOTAL</span>
+            <span>Rp {{ order.total | format_price }}</span>
+        </div>
+        <div class="meta-row" style="margin-top: 5px; font-size: 13px;">
+            <span>Pembayaran:</span>
+            <span id="payment-display">TUNAI</span>
+        </div>
+    </div>
+
+    <div class="dashed-line"></div>
+
+    <div class="footer">
+        <p>TERIMA KASIH<br>Maturnuwun Sanget</p>
+        <p>IG: @saungsimbah.id</p>
+    </div>
+</div>
+
+<div class="action-buttons no-print">
+    <!-- QRIS Selection -->
+    <div style="background: #f8f9fa; padding: 10px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 10px;">
+        <label style="font-weight: bold; display: block; margin-bottom: 5px;">Metode Pembayaran:</label>
+        <div style="display: flex; justify-content: center; gap: 15px;">
+            <label style="cursor: pointer;">
+                <input type="radio" name="pay_type" value="TUNAI" checked onchange="setPayment('TUNAI')"> TUNAI
+            </label>
+            <label style="cursor: pointer;">
+                <input type="radio" name="pay_type" value="QRIS" onchange="setPayment('QRIS')"> QRIS
+            </label>
+        </div>
+    </div>
+
+    <button onclick="window.print()" class="btn btn-outline" style="width: 100%;">🖨️ Cetak Struk</button>
+    <button onclick="processPayment({{ table._id }})" class="btn btn-primary" style="width: 100%;">✅ Tandai
+        Lunas</button>
+    <a href="/tables" class="btn btn-secondary" style="width: 100%;">⬅️ Kembali ke Meja</a>
+</div>
+
+<script>
+    let currentPayment = 'CASH';
+
+    function setPayment(type) {
+        currentPayment = type;
+        document.getElementById('payment-display').innerText = type;
+    }
+
+    async function processPayment(id) {
+        if (!confirm(`Selesaikan pembayaran meja server ${id} menggunakan ${currentPayment}?`)) return;
+
+        const res = await postData('/api/pay/' + id, { payment_method: currentPayment });
+        if (res.success) {
+            window.location.href = '/tables';
+        }
+    }
+</script>
+{% endblock %}

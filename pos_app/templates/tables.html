@@ -1,0 +1,123 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="header">
+    <h2>Manajemen Meja</h2>
+</div>
+
+<div class="tables-grid">
+    {% for table in tables %}
+    <div class="table-card {{ table.status }}">
+        <h3>{{ table.label }}</h3>
+        <p>Status: <span class="badge {{ table.status }}">
+                {% if table.status == 'free' %}Kosong{% else %}Terisi{% endif %}
+            </span></p>
+        {% if table.delivery_status %}
+        <p style="margin-top: 0.5rem;">Pesanan:
+            {% if table.delivery_status == 'All Served' %}
+            <span class="badge" style="background: #D1FAE5; color: #065F46;">Semua Disajikan</span>
+            {% elif table.delivery_status == 'Partial' %}
+            <span class="badge" style="background: #FEF3C7; color: #92400E;">Sebagian</span>
+            {% else %}
+            <span class="badge" style="background: #FFE4E6; color: #991B1B;">Dimasak</span>
+            {% endif %}
+        </p>
+        {% endif %}
+
+        <div class="table-actions">
+            {% if table.status == 'free' %}
+            {% if session.role in ['admin', 'waiter'] %}
+            <button onclick="allocateTable({{ table._id }})" class="btn btn-sm btn-primary">Isi Meja</button>
+            {% endif %}
+            {% else %}
+            {% if session.role in ['admin', 'waiter'] %}
+            <a href="/table/{{ table._id }}" class="btn btn-sm btn-secondary">Lihat Pesanan</a>
+            {% endif %}
+
+            {% if session.role in ['admin', 'cashier'] %}
+            <a href="/bill/{{ table._id }}" class="btn btn-sm btn-outline">Tagihan</a>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Takeaway Section -->
+<div class="header" style="margin-top: 2rem;">
+    <h2>Pesanan Bawa Pulang</h2>
+    {% if session.role in ['admin', 'waiter'] %}
+    <button onclick="allocateTakeaway()" class="btn btn-sm btn-primary">+ Pesanan Bawa Pulang Baru</button>
+    {% endif %}
+</div>
+
+<div class="tables-grid">
+    {% for takeaway in takeaways %}
+    <div class="table-card occupied" style="border-left: 4px solid #10B981;">
+        <h3>{{ takeaway.customer_name }}</h3>
+        <p>Status: <span class="badge occupied">Aktif</span></p>
+        <p><small style="color: gray;">Meja Virtual: {{ takeaway.table_id }}</small></p>
+        {% if takeaway.delivery_status %}
+        <p style="margin-top: 0.5rem;">Pesanan:
+            {% if takeaway.delivery_status == 'All Served' %}
+            <span class="badge" style="background: #D1FAE5; color: #065F46;">Semua Disajikan</span>
+            {% elif takeaway.delivery_status == 'Partial' %}
+            <span class="badge" style="background: #FEF3C7; color: #92400E;">Sebagian</span>
+            {% else %}
+            <span class="badge" style="background: #FFE4E6; color: #991B1B;">Dimasak</span>
+            {% endif %}
+        </p>
+        {% endif %}
+
+        <div class="table-actions">
+            {% if session.role in ['admin', 'waiter'] %}
+            <a href="/table/{{ takeaway.table_id }}" class="btn btn-sm btn-secondary">Lihat Pesanan</a>
+            {% endif %}
+
+            {% if session.role in ['admin', 'cashier'] %}
+            <a href="/bill/{{ takeaway.table_id }}" class="btn btn-sm btn-outline">Tagihan</a>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <p style="color: gray; grid-column: 1 / -1;">Belum ada pesanan Bawa Pulang aktif.</p>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function allocateTable(id) {
+        const customerName = prompt("Masukkan Nama Pelanggan untuk Meja " + id + ":");
+        if (!customerName) return;
+
+        // Force 'Makan Ditempat' since takeaway has its own section now
+        const res = await postData('/api/allocate/' + id, {
+            customer_name: customerName,
+            order_type: "Makan Ditempat"
+        });
+
+        if (res.success) {
+            window.location.reload();
+        } else {
+            alert('Gagal mengisi meja');
+        }
+    }
+
+    async function allocateTakeaway() {
+        const customerName = prompt("Masukkan Nama Pelanggan (Bawa Pulang):");
+        if (!customerName) return;
+
+        const res = await postData('/api/allocate_takeaway', {
+            customer_name: customerName
+        });
+
+        if (res.success) {
+            // Redirect directly to the menu for the new takeaway virtual table
+            window.location.href = '/table/' + res.virtual_table_id;
+        } else {
+            alert('Gagal membuat pesanan bawa pulang');
+        }
+    }
+</script>
+{% endblock %}

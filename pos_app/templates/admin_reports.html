@@ -1,0 +1,88 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="header">
+    <h2>Sales Report</h2>
+</div>
+
+<div class="card" style="margin-bottom: 2rem;">
+    <form method="POST" action="/admin/reports" style="display: flex; gap: 1rem; align-items: flex-end;">
+        <div>
+            <label for="start_date" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Start Date</label>
+            <input type="date" id="start_date" name="start_date" value="{{ start_date }}" required
+                style="padding: 0.5rem; border: 1px solid #ddd; border-radius: 0.25rem;">
+        </div>
+        <div>
+            <label for="end_date" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">End Date</label>
+            <input type="date" id="end_date" name="end_date" value="{{ end_date }}" required
+                style="padding: 0.5rem; border: 1px solid #ddd; border-radius: 0.25rem;">
+        </div>
+        <button type="submit" class="btn btn-primary">Filter Reports</button>
+
+        {% if start_date and end_date %}
+        <div style="margin-left: auto; display: flex; gap: 0.5rem;">
+            <a href="/admin/reports/export?start_date={{ start_date }}&end_date={{ end_date }}"
+                class="btn btn-secondary">Download CSV</a>
+            <button onclick="window.print()" class="btn btn-outline">Print Report</button>
+        </div>
+        {% endif %}
+    </form>
+</div>
+
+{% if start_date and end_date %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h3>Transaction History</h3>
+        <div style="font-size: 1.25rem; font-weight: bold; color: #059669;">
+            Total Revenue: Rp {{ total_revenue | format_price }}
+        </div>
+    </div>
+
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr style="background: #f9fafb;">
+                <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">Date & Time</th>
+                <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">Customer</th>
+                <th style="padding: 1rem; text-align: left; border-bottom: 2px solid #e5e7eb;">Items</th>
+                <th style="padding: 1rem; text-align: center; border-bottom: 2px solid #e5e7eb;">Method</th>
+                <th style="padding: 1rem; text-align: right; border-bottom: 2px solid #e5e7eb;">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td style="padding: 1rem; border-bottom: 1px solid #e5e7eb;">
+                    {{ order.paid_at.strftime('%d/%m/%Y %H:%M') if order.paid_at else '-' }}
+                </td>
+                <td style="padding: 1rem; border-bottom: 1px solid #e5e7eb;">
+                    {{ order.customer_name }}
+                </td>
+                <td style="padding: 1rem; border-bottom: 1px solid #e5e7eb;">
+                    <ul style="margin: 0; padding-left: 1rem;">
+                        {% for item in order['items'] %}
+                        <li>{{ item.name }}</li>
+                        {% endfor %}
+                    </ul>
+                </td>
+                <td style="padding: 1rem; border-bottom: 1px solid #e5e7eb; text-align: center;">
+                    <span
+                        style="background: {{ 'black' if order.payment_method == 'qris' else '#059669' }}; color: white; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem;">
+                        {{ order.payment_method | default('cash') | upper }}
+                    </span>
+                </td>
+                <td style="padding: 1rem; border-bottom: 1px solid #e5e7eb; text-align: right;">
+                    Rp {{ order.total | format_price }}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4" style="padding: 2rem; text-align: center; color: gray;">
+                    No transactions found for this period.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}
